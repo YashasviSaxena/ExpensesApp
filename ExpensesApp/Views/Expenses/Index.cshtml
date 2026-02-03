@@ -1,0 +1,100 @@
+﻿@model IEnumerable<ExpensesApp.Models.ExpenseModel>
+
+@{
+    ViewData["Title"] = "Expenses";
+}
+
+<h2>Expenses</h2>
+
+<form method="get" class="mb-2">
+    <input type="text" name="searching" placeholder="Search..." value="@Context.Request.Query["searching"]" />
+    <button class="btn btn-secondary btn-sm">Search</button>
+</form>
+
+<button id="btnAdd" class="btn btn-primary mb-3">Add Expense</button>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Amount</th>
+            <th>Date</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var e in Model)
+        {
+            <tr>
+                <td>@e.Description</td>
+                <td>@e.Category</td>
+                <td>@e.Amount</td>
+                <td>@e.Date.ToShortDateString()</td>
+                <td>
+                    <button class="btn btn-sm btn-info edit" data-id="@e.Id">Edit</button>
+                    <button class="btn btn-sm btn-danger delete" data-id="@e.Id">Delete</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Modal -->
+<div class="modal fade" id="expenseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content p-3" id="modalContent"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Show Add form in modal
+        document.getElementById("btnAdd").onclick = () => {
+            fetch('/Expenses/Save')
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById("modalContent").innerHTML = html;
+                    new bootstrap.Modal(document.getElementById('expenseModal')).show();
+                    wireForm();
+                });
+        };
+
+        // Show Edit form in modal
+        document.querySelectorAll(".edit").forEach(b => {
+            b.onclick = () => {
+                fetch(`/Expenses/Save?id=${b.dataset.id}`)
+                    .then(r => r.text())
+                    .then(html => {
+                        document.getElementById("modalContent").innerHTML = html;
+                        new bootstrap.Modal(document.getElementById('expenseModal')).show();
+                        wireForm();
+                    });
+            };
+        });
+
+        // Delete action
+        document.querySelectorAll(".delete").forEach(b => {
+            b.onclick = () => {
+                if (!confirm("Delete expense?")) return;
+                fetch(`/Expenses/Delete?id=${b.dataset.id}`, { method: "POST" })
+                    .then(() => location.reload());
+            };
+        });
+
+        // AJAX form submit
+        function wireForm() {
+            document.getElementById("expenseForm").onsubmit = e => {
+                e.preventDefault();
+                fetch('/Expenses/Save', {
+                    method: "POST",
+                    body: new FormData(e.target)
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) location.reload();
+                });
+            };
+        }
+    </script>
+}
